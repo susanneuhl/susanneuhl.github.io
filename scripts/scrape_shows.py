@@ -456,6 +456,58 @@ def parse_german_date(date_text):
     return f"{year}-{month}-{day.zfill(2)}"
 
 
+RELATIVE_DAYS = {'heute': 0, 'morgen': 1, 'übermorgen': 2, 'uebermorgen': 2}
+
+
+def parse_relative_german_day(date_text):
+    """Parse 'Heute' / 'Morgen' / 'Übermorgen' into an ISO date.
+
+    Manche Häuser (z.B. Staatstheater Cottbus) schreiben für die nächsten
+    Tage kein Datum, sondern nur 'Morgen'. Bezugstag ist die deutsche
+    Ortszeit – der GitHub-Runner läuft in UTC.
+    """
+    word = re.sub(r'[^a-zäöüß]', '', date_text.strip().lower().split(' ')[0]) if date_text.strip() else ''
+    offset = RELATIVE_DAYS.get(word)
+    if offset is None:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo('Europe/Berlin')).date()
+    except Exception:
+        today = datetime.now().date()
+    return (today + timedelta(days=offset)).isoformat()
+
+
+def keep_previous_events_if_empty(shows, previous_path='data/shows.json'):
+    """Schützt vor kurzzeitigen Scraping-Ausfällen.
+
+    Liefert ein Scraper 0 Termine, obwohl der letzte Stand noch kommende
+    Termine hatte, ist meist die Seite nicht erreichbar gewesen oder anders
+    ausgeliefert worden. Dann die noch kommenden Termine des letzten Stands
+    behalten, statt die Produktion aus dem Kalender fallen zu lassen.
+    """
+    try:
+        with open(previous_path, encoding='utf-8') as f:
+            previous = json.load(f).get('shows', {})
+    except Exception:
+        return
+
+    now = datetime.now()
+    for show_id, show in shows.items():
+        if show.get('events'):
+            continue
+        kept = []
+        for event in previous.get(show_id, {}).get('events', []):
+            try:
+                if datetime.strptime(event['date'], "%Y-%m-%d %H:%M") > now:
+                    kept.append(event)
+            except (KeyError, ValueError):
+                continue
+        if kept:
+            show['events'] = kept
+            print(f"Warning: {show['title']} lieferte 0 Termine – behalte {len(kept)} kommende Termine aus dem letzten Stand")
+
+
 def extract_time(text):
     """Extract time like '19.30 Uhr' or '19:30 Uhr'"""
     # Prefer explicit times in the text
@@ -916,8 +968,8 @@ def scrape_staatstheater_cottbus_der_frieden():
                 if date_match:
                     day, month, year = date_match.groups()
                 else:
-                    # Neues Format: "Do 19. Nov 2026"
-                    iso_date = parse_german_date(title_text)
+                    # Neues Format: "Do 19. Nov 2026", für die nächsten Tage nur "Heute" / "Morgen"
+                    iso_date = parse_german_date(title_text) or parse_relative_german_day(title_text)
                     if not iso_date:
                         continue
                     year, month, day = iso_date.split('-')
@@ -1264,6 +1316,8 @@ def main():
             }
         }
         
+        keep_previous_events_if_empty(shows_data['shows'])
+
         # Ensure data directory exists
         os.makedirs('data', exist_ok=True)
         

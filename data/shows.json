@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-15T00:50:20.527645",
+  "last_updated": "2026-12-16T01:59:55.183662",
   "shows": {
     "dumme-jahre": {
       "title": "Dumme Jahre",
@@ -60,12 +60,6 @@
       "base_url": "https://www.staatstheater-cottbus.de/de/programm/repertoire/artikel-der_frieden.html",
       "events": [
         {
-          "date": "2026-12-17 19:30",
-          "display_date": "17.12.2026",
-          "display_time": "19:30",
-          "ticket_url": "https://staatstheater-cottbus.eventim-inhouse.de/webshop/webticket/shop?event=10003"
-        },
-        {
           "date": "2027-01-17 16:00",
           "display_date": "17.01.2027",
           "display_time": "16:00",
@@ -125,7 +119,7 @@
       "theater": "Oper Frankfurt",
       "director": "Tilmann Köhler",
       "author": "Georg Friedrich Händel",
-      "duration": "ca. 2 ½ Std. inkl. 1 Pause",
+      "duration": "ca. 2 ¾ Std. inkl. 1 Pause nach 1 Std. 8 Min.",
       "image": "images/thumbs/flavio.jpg",
       "base_url": "https://oper-frankfurt.de/de/spielplan/flavio/",
       "events": [

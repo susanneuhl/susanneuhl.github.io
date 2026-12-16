@@ -793,6 +793,11 @@ body.page-contact .hamburger span {
     transition: none;
 }
 
+/* Hochformat-Bilder ganz zeigen (Klasse setzt shows.html nach dem Laden) */
+.event-card--portrait .event-image-wrapper img {
+    max-height: 720px;
+}
+
 .event-card:hover .event-image-wrapper img {
     transform: none;
     filter: none;
@@ -1210,6 +1215,11 @@ body.page-dates main {
     .event-image-wrapper {
         width: 100%;
         max-width: none;
+    }
+
+    /* Gestapelt: Hochformat nicht über die volle Tablet-Breite aufblasen */
+    .event-card--portrait .event-image-wrapper {
+        max-width: 420px;
     }
 
     .event-content {

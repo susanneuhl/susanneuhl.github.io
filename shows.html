@@ -26,7 +26,7 @@
     
     <title>Dates – Susanne Uhl</title>
     <link rel="canonical" href="https://susanneuhl.com/shows.html">
-    <link rel="stylesheet" href="styles.css?v=portrait1">
+    <link rel="stylesheet" href="styles.css?v=credits1">
     <link rel="icon" href="favicon_custom.png" type="image/png">
     <link rel="shortcut icon" href="favicon_custom.png" type="image/png">
 
@@ -404,6 +404,19 @@
             return map;
         }
 
+        // Fotografen-Credits der Termin-Bilder (Schlüssel = Show-ID aus data/shows.json).
+        // Von Hand gepflegt, wie auf der Startseite; der Scraper fasst das nicht an.
+        // Krieg und Frieden fehlt bewusst: Fotograf des Termin-Bilds (krieg-und-frieden.jpg) unbekannt.
+        const IMAGE_CREDITS = {
+            'flavio': 'Barbara Aumüller',
+            'ewige-sonne': 'Florian Spring',
+            'der-frieden': 'Frol Podlesnyi',
+            'dumme-jahre': 'Candy Wels',
+            'sankt-falstaff': 'Matthias Jung',
+            'der-komet': 'Sebastian Hoppe',
+            'undine': 'Kirsten Nijhof'
+        };
+
         async function loadShows() {
             // Saal-Zeichnungen (rein dekorativ, optional) parallel laden – siehe tools/venue-drawings/README.md
             const venuesPromise = fetch('data/venues.json?v=' + new Date().toISOString().slice(0, 10))
@@ -558,6 +571,12 @@
                     const imageWrapper = document.createElement('div');
                     imageWrapper.className = 'event-image-wrapper';
                     imageWrapper.appendChild(eventPicture);
+                    if (IMAGE_CREDITS[showId]) {
+                        const credit = document.createElement('span');
+                        credit.className = 'image-credit';
+                        credit.textContent = '© ' + IMAGE_CREDITS[showId];
+                        imageWrapper.appendChild(credit);
+                    }
 
                     // Event-Content (statt Overlay)
                     const eventContent = document.createElement('div');

@@ -779,6 +779,7 @@ body.page-contact .hamburger span {
 /* Bild-Bereich */
 .event-image-wrapper {
     width: 100%;
+    position: relative; /* Bezug für den Fotografen-Credit */
     /* Aspect Ratio durch Bild bestimmt, aber wir geben einen Rahmen */
 }
 

@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-19T11:37:30.716378",
+  "last_updated": "2026-12-20T11:45:55.241018",
   "shows": {
     "dumme-jahre": {
       "title": "Dumme Jahre",
@@ -89,12 +89,6 @@
       "base_url": "https://buehnenbern.ch/spielplan/programm/ewige-sonne/",
       "events": [
         {
-          "date": "2026-12-19 19:30",
-          "display_date": "19.12.2026",
-          "display_time": "19:30",
-          "ticket_url": "https://tickets.buehnenbern.ch/webshop/webticket/shop?event=2448&el=true&language=de"
-        },
-        {
           "date": "2026-12-23 19:30",
           "display_date": "23.12.2026",
           "display_time": "19:30",
@@ -123,12 +117,6 @@
       "image": "images/thumbs/flavio.jpg",
       "base_url": "https://oper-frankfurt.de/de/spielplan/flavio/",
       "events": [
-        {
-          "date": "2026-12-19 18:00",
-          "display_date": "19.12.2026",
-          "display_time": "18:00",
-          "ticket_url": "https://oper-frankfurt.de/de/spielplan/flavio/?id_datum=4860#date"
-        },
         {
           "date": "2026-12-21 19:00",
           "display_date": "21.12.2026",

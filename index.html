@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Preload critical above-the-fold images (first visible row) -->
-    <link rel="preload" as="image" href="images/thumbs/ewige-sonne.avif">
-    <link rel="preload" as="image" href="images/thumbs/der-frieden.avif" media="(min-width: 769px)">
-    <link rel="preload" as="image" href="images/thumbs/krieg-und-frieden3.avif" media="(min-width: 1025px)">
+    <link rel="preload" as="image" href="images/thumbs/flavio.avif">
+    <link rel="preload" as="image" href="images/thumbs/ewige-sonne.avif" media="(min-width: 769px)">
+    <link rel="preload" as="image" href="images/thumbs/der-frieden.avif" media="(min-width: 1025px)">
     
     <!-- Meta Informationen -->
     <meta name="description" content="Susanne Uhl gestaltet Kostüme für Theater, Oper und Film. Ihre Arbeiten sind u.a. am Deutschen Theater Berlin, der Oper Frankfurt, dem Staatsschauspiel Dresden, der Oper Leipzig, dem Residenztheater München und dem Düsseldorfer Schauspielhaus zu sehen.">
@@ -120,6 +120,18 @@
 
         <main class="main-container">
         <ul class="projects-list">
+<li data-year="2026" data-month="12" data-full-avif="images/compressed/flavio.avif" data-depth-map="images/maps/flavio_map.png">
+                    <figure>
+                    <div class="image-wrapper" onclick="openFullscreen(this.closest('li').querySelector('img').src, this.closest('li'))">
+                        <picture style="--lqip: url('images/tiny/flavio.jpg')">
+                            <source srcset="images/thumbs/flavio.avif" type="image/avif">
+                            <img fetchpriority="high" decoding="async" loading="eager" width="665" height="1000" src="images/thumbs/flavio.jpg" alt="Kostümbild von Susanne Uhl für Flavio an der Oper Frankfurt (2026)">
+                        </picture>
+                        <span class="image-credit">© Barbara Aumüller</span>
+                    </div>
+                    <figcaption><a href="https://oper-frankfurt.de/de/spielplan/flavio/" target="_blank" class="project-title"><h2 class="title-main">Flavio</h2><span class="title-meta">Oper · Oper Frankfurt · 2026</span></a></figcaption>
+                </figure>
+                </li>
 <li data-year="2026" data-month="10" data-full-avif="images/compressed/ewige-sonne.avif" data-depth-map="images/maps/ewige-sonne_map.png">
                     <figure>
                     <div class="image-wrapper" onclick="openFullscreen(this.closest('li').querySelector('img').src, this.closest('li'))">
@@ -144,12 +156,12 @@
                     <figcaption><a href="https://www.staatstheater-cottbus.de/de/programm/repertoire/artikel-der_frieden.html" target="_blank" class="project-title"><h2 class="title-main">Der Frieden</h2><span class="title-meta">Schauspiel · Staatstheater Cottbus · 2026</span></a></figcaption>
                 </figure>
                 </li>
-<li data-year="2026" data-month="02" data-full-avif="images/compressed/krieg-und-frieden3.avif" data-depth-map="images/maps/krieg-und-frieden3_map.png">
+<li class="reveal" data-year="2026" data-month="02" data-full-avif="images/compressed/krieg-und-frieden3.avif" data-depth-map="images/maps/krieg-und-frieden3_map.png">
                     <figure>
                     <div class="image-wrapper" onclick="openFullscreen(this.closest('li').querySelector('img').src, this.closest('li'))">
                         <picture style="--lqip: url('images/tiny/krieg-und-frieden3.jpg')">
                             <source srcset="images/thumbs/krieg-und-frieden3.avif" type="image/avif">
-                            <img fetchpriority="high" decoding="async" loading="eager" width="960" height="720" src="images/thumbs/krieg-und-frieden3.jpg" alt="Kostümbild von Susanne Uhl für Krieg und Frieden am Düsseldorfer Schauspielhaus (2026)">
+                            <img fetchpriority="low" decoding="async" loading="lazy" width="960" height="720" src="images/thumbs/krieg-und-frieden3.jpg" alt="Kostümbild von Susanne Uhl für Krieg und Frieden am Düsseldorfer Schauspielhaus (2026)">
                         </picture>
                         <span class="image-credit">© Thomas Rabsch</span>
                     </div>

@@ -23,6 +23,11 @@ class DepthEffect {
             return;
         }
 
+        // Verliert der Browser den WebGL-Kontext, wieder das normale Foto zeigen
+        this.canvas.addEventListener('webglcontextlost', () => {
+            if (this.gl) this.dispose();
+        });
+
         this.mouse = { x: 0, y: 0 };
         this.targetMouse = { x: 0, y: 0 };
         this.rect = this.imageWrapper.getBoundingClientRect();
@@ -84,6 +89,7 @@ class DepthEffect {
             
             // Setup WebGL
             this.program = this.createProgram(this.vertexShaderSrc, this.fragmentShaderSrc);
+            if (!this.program) throw new Error('WebGL program unavailable');
             this.gl.useProgram(this.program);
             
             this.setupBuffers();
@@ -99,11 +105,16 @@ class DepthEffect {
             
             this.render();
 
+            // Foto nur ausblenden, wenn wirklich fehlerfrei gezeichnet wurde
+            const glError = this.gl.getError();
+            if (glError !== this.gl.NO_ERROR) throw new Error(`WebGL error ${glError}`);
+
             // Mark image wrapper as ready so we can hide the base image
             this.imageWrapper.classList.add('depth-ready');
             
         } catch (e) {
             console.error('Failed to load depth effect assets:', e);
+            if (this.raf) cancelAnimationFrame(this.raf);
             // On error, ensure base image stays visible
             if (this.canvas && this.canvas.parentNode) {
                 this.canvas.parentNode.removeChild(this.canvas);
@@ -294,7 +305,12 @@ class DepthEffect {
                 this.canvas.parentNode.removeChild(this.canvas);
             }
             this.imageWrapper.classList.remove('depth-ready');
+            // Kontext sofort freigeben: Browser erlauben nur ca. 16 und verwerfen
+            // sonst den ältesten, auch wenn dessen Bild gerade sichtbar ist
+            const gl = this.gl;
             this.gl = null;
+            const loseContext = gl && gl.getExtension('WEBGL_lose_context');
+            if (loseContext) loseContext.loseContext();
         } catch (err) {
             console.warn('DepthEffect dispose error', err);
         }
@@ -305,12 +321,10 @@ class DepthEffect {
 // Only activate WebGL for visible elements to avoid "too many contexts" error
 (function() {
     document.addEventListener('DOMContentLoaded', () => {
-        const isLargeScreen = window.innerWidth > 900;
-        const isMouse = window.matchMedia('(hover: hover)').matches;
-        
-        if (!isLargeScreen && !isMouse) {
-            return;
-        }
+        // Der Effekt reagiert nur auf Mausbewegung. Entscheidend ist daher, ob ein
+        // Zeigegerät mit Hover vorhanden ist (auch Maus/Trackpad am Tablet),
+        // nicht die Bildschirmbreite.
+        const hoverPointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
 
         const containers = document.querySelectorAll('[data-depth-map]');
         
@@ -359,7 +373,29 @@ class DepthEffect {
             threshold: 0
         });
 
-        containers.forEach(container => observer.observe(container));
+        // Projektbilder haben Vorrang: Maps und WebGL erst starten, wenn die
+        // anfangs sichtbaren Bilder dekodiert und gezeichnet sind (max. 4 s warten).
+        const visibleImagesPainted = () => {
+            const visibleImages = Array.from(containers)
+                .map(container => container.querySelector('img'))
+                .filter(img => img && img.getBoundingClientRect().top < window.innerHeight);
+            const decoded = Promise.all(visibleImages.map(img => img.decode().catch(() => {})));
+            const timeout = new Promise(resolve => setTimeout(resolve, 4000));
+            return Promise.race([decoded, timeout]).then(() => new Promise(resolve => {
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+            }));
+        };
+
+        const start = () => visibleImagesPainted().then(() => {
+            containers.forEach(container => observer.observe(container));
+        });
+
+        if (hoverPointer.matches) {
+            start();
+        } else {
+            // Maus wird erst später angeschlossen
+            hoverPointer.addEventListener('change', start, { once: true });
+        }
     });
 })();
 

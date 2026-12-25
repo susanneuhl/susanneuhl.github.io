@@ -7,9 +7,13 @@ Erstellt aus einem Original-Bild alle benötigten Varianten:
 - thumbs/ (AVIF + JPG) - Thumbnails für Grid
 - tiny/ (JPG) - LQIP Placeholder (sehr klein, für Blur-Effekt)
 
+Verkleinert außerdem die zugehörige Depth Map in maps/ (<bildname>_map.png),
+falls sie breiter als nötig ist.
+
 Verwendung:
     python "Image Conversion/convert_image.py" bildname.jpg
     python "Image Conversion/convert_image.py" --all  # Alle Bilder in images/ konvertieren
+    python "Image Conversion/convert_image.py" --maps  # Nur Depth Maps prüfen/verkleinern
 """
 
 import os
@@ -18,7 +22,7 @@ import argparse
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageFilter
+    from PIL import Image, ImageChops, ImageFilter
 except ImportError:
     print("Fehler: Pillow ist nicht installiert.")
     print("Bitte installieren mit: pip install Pillow pillow-avif-plugin")
@@ -40,10 +44,12 @@ IMAGES_DIR = REPO_ROOT / "images"
 COMPRESSED_DIR = IMAGES_DIR / "compressed"
 THUMBS_DIR = IMAGES_DIR / "thumbs"
 TINY_DIR = IMAGES_DIR / "tiny"
+MAPS_DIR = IMAGES_DIR / "maps"
 
 # Einstellungen (basierend auf vorhandenen Bildern ermittelt)
 THUMB_MAX_HEIGHT = 1000  # Thumbnails: max 1000px Höhe
 TINY_MAX_HEIGHT = 20     # LQIP: max 20px Höhe (sehr klein für Blur-Effekt)
+MAP_MAX_WIDTH = 1000     # Depth Maps: max 1000px Breite (3D-Effekt wird mit max. ~730px gezeichnet)
 
 # Qualitätseinstellungen
 AVIF_QUALITY = 80
@@ -81,6 +87,71 @@ def get_image_path(name: str) -> Path:
     return path  # Gibt den erwarteten Pfad zurück (für Fehlermeldung)
 
 
+def optimize_map(map_path: Path) -> bool:
+    """
+    Prüft eine Depth Map und verkleinert sie auf MAP_MAX_WIDTH.
+
+    Bereits passende Maps bleiben unverändert (mehrfaches Ausführen schadet nicht).
+
+    Returns:
+        True wenn die Map in Ordnung ist, False bei einem Problem
+    """
+    base_name = map_path.stem[:-len("_map")]
+    try:
+        with Image.open(map_path) as source:
+            source.load()
+            depth = source.copy()
+
+        # Farbige Map: Der Effekt liest nur einen Kanal, die Tiefe wäre falsch
+        if depth.mode not in ('L', 'LA', '1', 'I', 'F') and not depth.mode.startswith('I;16'):
+            r, g, b = depth.convert('RGB').split()
+            if max(ImageChops.difference(r, g).getextrema()[1],
+                   ImageChops.difference(g, b).getextrema()[1]) > 2:
+                print(f"❌ maps/{map_path.name}: ist farbig – bitte die Graustufen-Version herunterladen")
+                return False
+        elif depth.mode not in ('L', 'LA', '1'):
+            print(f"❌ maps/{map_path.name}: ist kein 8-Bit-Bild ({depth.mode}) – bitte als 8-Bit-Graustufen speichern")
+            return False
+
+        # Map und Bild müssen denselben Ausschnitt zeigen
+        thumb = THUMBS_DIR / f"{base_name}.jpg"
+        if thumb.exists():
+            with Image.open(thumb) as img:
+                ratio = (img.width / img.height) / (depth.width / depth.height)
+            if abs(ratio - 1) > 0.01:
+                print(f"❌ maps/{map_path.name}: Seitenverhältnis passt nicht zum Bild – Map aus demselben Foto erzeugen")
+                return False
+
+        if depth.mode == 'L' and depth.width <= MAP_MAX_WIDTH:
+            return True
+
+        old_size, old_kb = depth.size, map_path.stat().st_size // 1024
+        depth = depth.convert('L')
+        if depth.width > MAP_MAX_WIDTH:
+            height = round(depth.height * MAP_MAX_WIDTH / depth.width)
+            depth = depth.resize((MAP_MAX_WIDTH, height), Image.LANCZOS)
+
+        # Erst vollständig schreiben, dann ersetzen
+        tmp_path = map_path.with_suffix('.tmp')
+        depth.save(tmp_path, 'PNG', optimize=True)
+        tmp_path.replace(map_path)
+        print(f"   ✓ maps/{map_path.name} ({old_size[0]} × {old_size[1]} → {depth.width} × {depth.height} px, "
+              f"{old_kb} → {map_path.stat().st_size // 1024} KB)")
+        return True
+
+    except Exception as e:
+        print(f"❌ Fehler bei maps/{map_path.name}: {e}")
+        return False
+
+
+def optimize_all_maps() -> bool:
+    """Prüft und verkleinert alle Depth Maps in images/maps/."""
+    maps = sorted(MAPS_DIR.glob("*_map.png"))
+    results = [optimize_map(path) for path in maps]
+    print(f"Depth Maps: {sum(results)}/{len(maps)} in Ordnung (max. {MAP_MAX_WIDTH}px Breite)")
+    return all(results)
+
+
 def convert_image(source_path: Path, force: bool = False) -> bool:
     """
     Konvertiert ein Bild in alle benötigten Varianten.
@@ -98,6 +169,7 @@ def convert_image(source_path: Path, force: bool = False) -> bool:
     
     # Basis-Name ohne Extension
     base_name = source_path.stem
+    map_path = MAPS_DIR / f"{base_name}_map.png"
     
     # Prüfen ob bereits konvertiert (wenn nicht force)
     if not force:
@@ -115,7 +187,8 @@ def convert_image(source_path: Path, force: bool = False) -> bool:
         
         if len(existing) == 5:
             print(f"⏭️  {base_name}: Bereits vollständig konvertiert (--force zum Überschreiben)")
-            return True
+            # Die Depth Map kommt oft erst nach dem Bild dazu
+            return optimize_map(map_path) if map_path.exists() else True
     
     print(f"🔄 Konvertiere: {base_name}")
     
@@ -174,6 +247,13 @@ def convert_image(source_path: Path, force: bool = False) -> bool:
             tiny_img.save(tiny_jpg, 'JPEG', quality=JPG_QUALITY, optimize=True)
             print(f"   ✓ tiny/{base_name}.jpg ({tiny_width} × {tiny_height} px, {tiny_jpg.stat().st_size // 1024} KB)")
             
+        # 4. DEPTH MAP (falls schon vorhanden)
+        if map_path.exists():
+            if not optimize_map(map_path):
+                return False
+        else:
+            print(f"   ℹ️  Noch keine Depth Map (maps/{map_path.name})")
+        
         print(f"✅ {base_name}: Fertig!")
         return True
         
@@ -225,6 +305,7 @@ Beispiele:
     parser.add_argument('--all', action='store_true', help='Alle nicht-konvertierten Bilder verarbeiten')
     parser.add_argument('--force', action='store_true', help='Bestehende Dateien überschreiben')
     parser.add_argument('--list', action='store_true', help='Nicht-konvertierte Bilder auflisten')
+    parser.add_argument('--maps', action='store_true', help='Nur Depth Maps prüfen und verkleinern')
     
     args = parser.parse_args()
     
@@ -240,6 +321,9 @@ Beispiele:
         else:
             print("Alle Bilder sind bereits konvertiert.")
         return
+    
+    if args.maps:
+        sys.exit(0 if optimize_all_maps() else 1)
     
     if args.all:
         unconverted = find_unconverted_images()
@@ -259,6 +343,7 @@ Beispiele:
                 print()
             print(f"\n{'='*40}")
             print(f"Fertig: {success}/{len(unconverted)} Bilder konvertiert")
+        optimize_all_maps()
         return
     
     if not args.image:

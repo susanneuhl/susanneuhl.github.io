@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-30T13:48:11.205842",
+  "last_updated": "2026-12-31T14:00:18.373196",
   "shows": {
     "dumme-jahre": {
       "title": "Dumme Jahre",
@@ -111,12 +111,6 @@
       "image": "images/thumbs/flavio.jpg",
       "base_url": "https://oper-frankfurt.de/de/spielplan/flavio/",
       "events": [
-        {
-          "date": "2026-12-30 19:00",
-          "display_date": "30.12.2026",
-          "display_time": "19:00",
-          "ticket_url": "https://oper-frankfurt.de/de/spielplan/flavio/?id_datum=4864#date"
-        },
         {
           "date": "2027-01-02 18:00",
           "display_date": "02.01.2027",
